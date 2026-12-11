@@ -515,7 +515,10 @@ impl InoxRenderer for OpenglRenderer {
 			part_shader.set_mvp(gl, mvp);
 
 			// frag uniforms
-			part_shader.set_opacity(gl, components.drawable.blending.opacity);
+			part_shader.set_opacity(
+				gl,
+				components.drawable.blending.opacity * components.drawable.blending.opacity_offset,
+			);
 			part_shader.set_mult_color(gl, components.drawable.blending.tint);
 			part_shader.set_screen_color(gl, components.drawable.blending.screen_tint);
 		}
@@ -604,7 +607,7 @@ impl InoxRenderer for OpenglRenderer {
 
 			self.set_blend_mode(blending.mode);
 
-			let opacity = blending.opacity.clamp(0.0, 1.0);
+			let opacity = (blending.opacity * blending.opacity_offset).clamp(0.0, 1.0);
 			let tint = blending.tint.clamp(Vec3::ZERO, Vec3::ONE);
 			let screen_tint = blending.screen_tint.clamp(Vec3::ZERO, Vec3::ONE);
 

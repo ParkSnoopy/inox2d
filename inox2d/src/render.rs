@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use std::mem::swap;
 
 use crate::node::{
-	components::{DeformStack, Mask, Masks, ZSort},
+	components::{DeformStack, Drawable, Mask, Masks, ZSort},
 	drawables::{CompositeComponents, DrawableKind, TexturedMeshComponents},
 	InoxNodeUuid,
 };
@@ -123,11 +123,14 @@ impl RenderCtx {
 		}
 	}
 
-	/// Reset all `DeformStack`.
+	/// Reset all `DeformStack` and per-frame opacity offsets.
 	pub(crate) fn reset(&mut self, nodes: &InoxNodeTree, comps: &mut World) {
 		for node in nodes.iter() {
 			if let Some(deform_stack) = comps.get_mut::<DeformStack>(node.uuid) {
 				deform_stack.reset();
+			}
+			if let Some(drawable) = comps.get_mut::<Drawable>(node.uuid) {
+				drawable.blending.opacity_offset = 1.0;
 			}
 		}
 	}

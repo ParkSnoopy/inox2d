@@ -191,6 +191,7 @@ fn deserialize_drawable(obj: JsonObject) -> InoxParseResult<Drawable> {
 			tint: obj.get_vec3("tint").unwrap_or(vec3(1.0, 1.0, 1.0)),
 			screen_tint: obj.get_vec3("screenTint").unwrap_or(vec3(0.0, 0.0, 0.0)),
 			opacity: obj.get_f32("opacity").unwrap_or(1.0),
+			opacity_offset: 1.0,
 		},
 		masks: {
 			if let Ok(masks) = obj.get_list("masks") {
@@ -465,7 +466,7 @@ fn deserialize_binding_values(param_name: &str, values: &[JsonValue]) -> InoxPar
 			BindingValues::Deform(Matrix2d::from_slice_vecs(&parsed, true)?)
 		}
 		// TODO
-		"opacity" => BindingValues::Opacity,
+		"opacity" => BindingValues::Opacity(deserialize_inner_binding_values(values)?),
 		param_name => return Err(InoxParseError::UnknownParamName(param_name.to_owned())),
 	})
 }

@@ -39,6 +39,8 @@ pub struct Blending {
 	pub tint: Vec3,
 	pub screen_tint: Vec3,
 	pub opacity: f32,
+	/// Multiplier accumulated from parameter bindings during one frame. Reset every frame.
+	pub opacity_offset: f32,
 }
 
 #[derive(Default, PartialEq, Clone, Copy)]

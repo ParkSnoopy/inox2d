@@ -5,6 +5,7 @@ mod world;
 
 use std::collections::HashMap;
 
+use crate::node::components::SimplePhysics;
 use crate::node::{InoxNode, InoxNodeUuid};
 use crate::params::{Param, ParamCtx};
 use crate::physics::{PhysicsCtx, PuppetPhysics};
@@ -49,6 +50,33 @@ impl Puppet {
 			params,
 			param_ctx: None,
 		}
+	}
+
+	/// Iterate over every parameter of this puppet, with its metadata.
+	pub fn params(&self) -> impl Iterator<Item = &Param> {
+		self.params.values()
+	}
+
+	/// Names of the parameters that the physics simulation drives every frame.
+	///
+	/// These values are overwritten by `end_frame()`, so an animation driver should not write them.
+	pub fn physics_param_names(&self) -> Vec<String> {
+		let mut names = Vec::new();
+		for node in self.nodes.iter() {
+			let Some(simple_physics) = self.node_comps.get::<SimplePhysics>(node.uuid) else {
+				continue;
+			};
+			if let Some((name, _)) = self.params.iter().find(|(_, p)| p.uuid == simple_physics.param) {
+				names.push(name.clone());
+			}
+		}
+		names.sort();
+		names
+	}
+
+	/// Number of nodes in this puppet, including the root.
+	pub fn node_count(&self) -> usize {
+		self.nodes.iter().count()
 	}
 
 	/// Create a copy of node transform/zsort for modification. Panicks on second call.
