@@ -76,7 +76,11 @@ impl Param {
 	/// but other facilities should be present to make sure this `apply()` is only called once per parameter.
 	pub(crate) fn apply(&self, val: Vec2, nodes: &InoxNodeTree, comps: &mut World) {
 		let val = val.clamp(self.min, self.max);
-		let val_normed = (val - self.min) / (self.max - self.min);
+		let span = self.max - self.min;
+		let val_normed = vec2(
+			if span.x != 0.0 { (val.x - self.min.x) / span.x } else { 0.0 },
+			if span.y != 0.0 { (val.y - self.min.y) / span.y } else { 0.0 },
+		);
 
 		// calculate axis point indexes
 		let (x_mindex, x_maxdex) = {
@@ -292,4 +296,49 @@ impl ParamCtx {
 pub enum SetParamError {
 	#[error("No parameter named {0}")]
 	NoParameterNamed(String),
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+	use crate::math::interp::InterpolateMode;
+	use crate::math::transform::TransformOffset;
+	use crate::node::InoxNode;
+
+	#[test]
+	fn param_apply_handles_zero_span_axis_without_nan() {
+		let root = InoxNode {
+			uuid: InoxNodeUuid(1),
+			name: "Root".into(),
+			enabled: true,
+			zsort: 0.0,
+			trans_offset: TransformOffset::default(),
+			lock_to_root: false,
+		};
+		let nodes = InoxNodeTree::new_with_root(root);
+		let mut comps = World::new();
+		comps.add(InoxNodeUuid(1), TransformStore::default());
+
+		let param = Param {
+			uuid: ParamUuid(1),
+			name: "Roll".into(),
+			is_vec2: false,
+			min: vec2(-1.0, 0.0),
+			max: vec2(1.0, 0.0),
+			defaults: vec2(0.0, 0.0),
+			axis_points: AxisPoints { x: vec![0.0, 1.0], y: vec![0.0] },
+			bindings: vec![Binding {
+				node: InoxNodeUuid(1),
+				is_set: Matrix2d::from_slice_vecs(&[vec![true], vec![true]], true).unwrap(),
+				interpolate_mode: InterpolateMode::Linear,
+				values: BindingValues::TransformTX(
+					Matrix2d::from_slice_vecs(&[vec![-10.0], vec![10.0]], true).unwrap(),
+				),
+			}],
+		};
+
+		param.apply(vec2(0.5, 0.0), &nodes, &mut comps);
+		let tx = comps.get::<TransformStore>(InoxNodeUuid(1)).unwrap().relative.translation.x;
+		assert!(tx.is_finite() && (tx - 5.0).abs() < 1e-4, "tx={tx}");
+	}
 }

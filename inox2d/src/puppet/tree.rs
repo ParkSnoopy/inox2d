@@ -93,4 +93,13 @@ impl InoxNodeTree {
 			.children(&self.arena)
 			.map(|id| self.arena.get(id).unwrap().get())
 	}
+
+	pub(crate) fn is_enabled(&self, id: InoxNodeUuid) -> bool {
+		let Some(&node_id) = self.node_ids.get(&id) else {
+			return false;
+		};
+		node_id
+			.ancestors(&self.arena)
+			.all(|anc| self.arena.get(anc).map_or(false, |n| n.get().enabled))
+	}
 }

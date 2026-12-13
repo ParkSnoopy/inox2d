@@ -141,6 +141,9 @@ impl RenderCtx {
 
 		// root is definitely not a drawable.
 		for node in nodes.iter().skip(1) {
+			if !nodes.is_enabled(node.uuid) {
+				continue;
+			}
 			if let Some(drawable_kind) = DrawableKind::new(node.uuid, comps, false) {
 				let parent = nodes.get_parent(node.uuid);
 				let node_zsort = comps.get::<ZSort>(node.uuid).unwrap().0;
@@ -201,10 +204,9 @@ impl RenderCtx {
 		}
 
 		root_drawable_uuid_zsort_vec.sort_by(|a, b| a.1.total_cmp(&b.1).reverse());
+		self.root_drawables_zsorted.clear();
 		self.root_drawables_zsorted
-			.iter_mut()
-			.zip(root_drawable_uuid_zsort_vec.iter())
-			.for_each(|(old, new)| *old = new.0);
+			.extend(root_drawable_uuid_zsort_vec.iter().map(|(id, _)| *id));
 	}
 }
 
@@ -353,5 +355,74 @@ impl<T: InoxRenderer> InoxRendererExt for T {
 		{
 			self.draw_drawable(false, &puppet.node_comps, *uuid);
 		}
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+	use crate::math::transform::TransformOffset;
+	use crate::node::components::{BlendMode, Blending, Mesh, TexturedMesh, TransformStore, ZSort};
+	use crate::node::InoxNode;
+	use crate::texture::TextureId;
+	use glam::{Vec2, Vec3};
+
+	#[test]
+	fn disabled_nodes_are_excluded_from_draw_list() {
+		let root = InoxNode {
+			uuid: InoxNodeUuid(1),
+			name: "Root".into(),
+			enabled: true,
+			zsort: 0.0,
+			trans_offset: TransformOffset::default(),
+			lock_to_root: false,
+		};
+		let mut tree = InoxNodeTree::new_with_root(root);
+		for (id, enabled) in [(2u32, true), (3u32, false)] {
+			tree.add(
+				InoxNodeUuid(1),
+				InoxNodeUuid(id),
+				InoxNode {
+					uuid: InoxNodeUuid(id),
+					name: format!("Part{id}"),
+					enabled,
+					zsort: 0.0,
+					trans_offset: TransformOffset::default(),
+					lock_to_root: false,
+				},
+			);
+		}
+		let mut comps = World::new();
+		for id in [2u32, 3u32] {
+			comps.add(InoxNodeUuid(id), TransformStore::default());
+			comps.add(InoxNodeUuid(id), ZSort::default());
+			comps.add(
+				InoxNodeUuid(id),
+				Drawable {
+					blending: Blending {
+						mode: BlendMode::Normal,
+						tint: Vec3::ONE,
+						screen_tint: Vec3::ZERO,
+						opacity: 1.0,
+						opacity_offset: 1.0,
+					},
+					masks: None,
+				},
+			);
+			comps.add(
+				InoxNodeUuid(id),
+				TexturedMesh { tex_albedo: TextureId(0), tex_emissive: TextureId(0), tex_bumpmap: TextureId(0) },
+			);
+			comps.add(
+				InoxNodeUuid(id),
+				Mesh { vertices: Vec::new(), uvs: Vec::new(), indices: Vec::new(), origin: Vec2::ZERO },
+			);
+		}
+		let mut ctx = RenderCtx {
+			vertex_buffers: VertexBuffers::default(),
+			root_drawables_zsorted: Vec::new(),
+		};
+		ctx.update(&tree, &mut comps);
+		assert!(ctx.root_drawables_zsorted == vec![InoxNodeUuid(2)]);
 	}
 }

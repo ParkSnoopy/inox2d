@@ -25,6 +25,14 @@ impl IsPhysicsVars<2> for RigidPendulum {
 }
 
 impl Pendulum for RigidPendulumCtx {
+	fn is_initialized(&self) -> bool {
+		self.initialized
+	}
+
+	fn mark_initialized(&mut self) {
+		self.initialized = true;
+	}
+
 	fn get_bob(&self) -> Vec2 {
 		self.bob
 	}

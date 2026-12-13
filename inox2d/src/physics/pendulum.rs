@@ -13,6 +13,8 @@ use super::{SimplePhysicsCtx, SimplePhysicsProps};
 ///
 /// For such systems, auto implement input and parameter mapping for `SimplePhysicsCtx`.
 trait Pendulum {
+	fn is_initialized(&self) -> bool;
+	fn mark_initialized(&mut self);
 	fn get_bob(&self) -> Vec2;
 	fn set_bob(&mut self, bob: Vec2);
 	/// Compute new anchor position give current anchor and time.
@@ -32,6 +34,10 @@ impl<T: Pendulum> SimplePhysicsCtx for T {
 	}
 
 	fn tick(&mut self, props: &SimplePhysicsProps, anchor: &Vec2, t: f32, dt: f32) {
+		if !self.is_initialized() {
+			self.set_bob(*anchor + Vec2::new(0.0, props.1.props.length));
+			self.mark_initialized();
+		}
 		let bob = Pendulum::tick(self, props, *anchor, t, dt);
 		self.set_bob(bob);
 	}
@@ -46,11 +52,11 @@ impl<T: Pendulum> SimplePhysicsCtx for T {
 		// Transform the physics output back into local space.
 		// The origin here is the anchor. This gives us the local angle.
 		let local_pos4 = match props.1.local_only {
-			true => Vec4::new(bob.x, bob.y, 0.0, 1.0),
+			true => Vec4::new(bob.x - anchor.x, bob.y - anchor.y, 0.0, 1.0),
 			false => transform.absolute.inverse() * Vec4::new(bob.x, bob.y, 0.0, 1.0),
 		};
 
-		let local_angle = Vec2::new(local_pos4.x, local_pos4.y).normalize();
+		let local_angle = Vec2::new(local_pos4.x, local_pos4.y).normalize_or(Vec2::Y);
 
 		// Figure out the relative length. We can work this out directly in global space.
 		let relative_length = bob.distance(anchor) / props.1.props.length;

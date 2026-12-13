@@ -167,6 +167,7 @@ impl Default for PhysicsProps {
 /// Physical states for simulating a rigid pendulum.
 #[derive(Default)]
 pub(crate) struct RigidPendulumCtx {
+	pub initialized: bool,
 	pub bob: Vec2,
 	pub state: PhysicsState<2, RigidPendulum>,
 }
@@ -174,6 +175,7 @@ pub(crate) struct RigidPendulumCtx {
 /// Physical states for simulating a spring pendulum.
 #[derive(Default)]
 pub(crate) struct SpringPendulumCtx {
+	pub initialized: bool,
 	pub state: PhysicsState<4, SpringPendulum>,
 }
 
