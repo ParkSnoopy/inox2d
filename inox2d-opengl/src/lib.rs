@@ -184,8 +184,19 @@ impl OpenglRenderer {
 			let textures = (shalltexs.iter().enumerate())
 				.map(|e| {
 					tracing::debug!("Uploading shallow texture {:?}", e.0);
-					texture::Texture::from_shallow_texture(&gl, e.1)
-						.map_err(|e| OpenglRendererError::Opengl(e.to_string()))
+					let texture = texture::Texture::from_shallow_texture(&gl, e.1)
+						.map_err(|e| OpenglRendererError::Opengl(e.to_string()))?;
+					if !model.puppet.meta.preserve_pixels {
+						texture.bind(&gl);
+						gl.generate_mipmap(glow::TEXTURE_2D);
+						gl.tex_parameter_i32(
+							glow::TEXTURE_2D,
+							glow::TEXTURE_MIN_FILTER,
+							glow::LINEAR_MIPMAP_LINEAR as i32,
+						);
+						texture.unbind(&gl);
+					}
+					Ok::<_, OpenglRendererError>(texture)
 				})
 				.collect::<Result<Vec<_>, _>>()?;
 

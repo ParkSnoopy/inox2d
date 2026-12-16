@@ -26,8 +26,12 @@ impl Texture {
 			gl.bind_texture(glow::TEXTURE_2D, Some(tex));
 			gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MIN_FILTER, glow::LINEAR as i32);
 			gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MAG_FILTER, glow::LINEAR as i32);
-			gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_WRAP_S, glow::CLAMP_TO_BORDER as i32);
-			gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_WRAP_T, glow::CLAMP_TO_BORDER as i32);
+			#[cfg(target_arch = "wasm32")]
+			let wrap = glow::CLAMP_TO_EDGE;
+			#[cfg(not(target_arch = "wasm32"))]
+			let wrap = glow::CLAMP_TO_BORDER;
+			gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_WRAP_S, wrap as i32);
+			gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_WRAP_T, wrap as i32);
 
 			// Texture parameters for f32 slices are not supported on WASM yet.
 			#[cfg(not(target_arch = "wasm32"))]
