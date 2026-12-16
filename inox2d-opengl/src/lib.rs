@@ -181,10 +181,19 @@ impl OpenglRenderer {
 
 			// decode textures in parallel
 			let shalltexs = decode_model_textures(model.textures.iter());
-			let textures = (shalltexs.iter().enumerate())
-				.map(|e| {
-					tracing::debug!("Uploading shallow texture {:?}", e.0);
-					let texture = texture::Texture::from_shallow_texture(&gl, e.1)
+			let limit = gl.get_parameter_i32(glow::MAX_TEXTURE_SIZE);
+			if limit <= 0 {
+				return Err(OpenglRendererError::Opengl("Invalid maximum texture size".into()));
+			}
+			let textures = shalltexs
+				.into_iter()
+				.enumerate()
+				.map(|(index, source)| {
+					tracing::debug!("Uploading shallow texture {index}");
+					let source = source
+						.fit_within(limit as u32)
+						.ok_or_else(|| OpenglRendererError::Opengl(format!("Invalid RGBA texture {index}")))?;
+					let texture = texture::Texture::from_shallow_texture(&gl, &source)
 						.map_err(|e| OpenglRendererError::Opengl(e.to_string()))?;
 					if !model.puppet.meta.preserve_pixels {
 						texture.bind(&gl);

@@ -23,6 +23,16 @@ pub struct ShallowTexture {
 }
 
 impl ShallowTexture {
+	/// Fit the device limit without changing the mesh's normalized UVs.
+	pub fn fit_within(self, limit: u32) -> Option<Self> {
+		if self.width.max(self.height) <= limit {
+			return Some(self);
+		}
+		let rgba = image::RgbaImage::from_raw(self.width, self.height, self.pixels)?;
+		let scaled = image::DynamicImage::ImageRgba8(rgba).thumbnail(limit, limit);
+		Some(scaled.into_rgba8().into())
+	}
+
 	pub fn pixels(&self) -> &[u8] {
 		&self.pixels
 	}
@@ -49,9 +59,9 @@ impl From<TgaImage> for ShallowTexture {
 impl From<ImageBuffer<Rgba<u8>, Vec<u8>>> for ShallowTexture {
 	fn from(value: ImageBuffer<Rgba<u8>, Vec<u8>>) -> Self {
 		Self {
-			pixels: value.to_vec(),
 			width: value.width(),
 			height: value.height(),
+			pixels: value.into_raw(),
 		}
 	}
 }
